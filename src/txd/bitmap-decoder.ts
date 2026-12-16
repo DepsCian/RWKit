@@ -13,6 +13,17 @@ export function decodePaletteBitmap(
   width: number,
   height: number,
 ): Uint8Array {
+  requireDimensions(width, height);
+  const packed = paletteType !== PaletteType.PALETTE_8 && depth === 4;
+  const indexBytes = Math.ceil((width * height) / (packed ? 2 : 1));
+  requireBytes(raster, indexBytes);
+  let largestIndex = 0;
+  for (let index = 0; index < indexBytes; index++) {
+    largestIndex = Math.max(largestIndex, packed ? raster[index] >> 4 : raster[index]);
+    if (packed && index * 2 + 1 < width * height)
+      largestIndex = Math.max(largestIndex, raster[index] & 15);
+  }
+  requireBytes(palette, (largestIndex + 1) * 4);
   if (paletteType !== PaletteType.PALETTE_8 && depth === 4) {
     return hasAlpha
       ? pal4(raster, palette, width, height)
@@ -29,6 +40,8 @@ export function decodeDxtBitmap(
   width: number,
   height: number,
 ): Uint8Array {
+  requireDimensions(width, height);
+  requireBytes(raster, dxtBytes(dxtType, width, height));
   switch (dxtType) {
     case D3DFormat.D3D_DXT1:
       return bc1(raster, width, height);
@@ -53,6 +66,8 @@ export function decodeRasterBitmap(
   width: number,
   height: number,
 ): Uint8Array {
+  requireDimensions(width, height);
+  requireBytes(raster, width * height * rasterBytes(rasterFormat));
   switch (rasterFormat) {
     case RasterFormat.RASTER_1555:
       return bgra1555(raster, width, height);
@@ -70,5 +85,57 @@ export function decodeRasterBitmap(
       return bgra555(raster, width, height);
     default:
       throw new RwParseError(`Unsupported texture raster format: 0x${rasterFormat.toString(16)}`);
+  }
+}
+
+function requireDimensions(width: number, height: number): void {
+  if (
+    !Number.isSafeInteger(width) ||
+    !Number.isSafeInteger(height) ||
+    width <= 0 ||
+    height <= 0 ||
+    !Number.isSafeInteger(width * height * 4) ||
+    width * height * 4 > 0xffffffff
+  ) {
+    throw new RwParseError("Invalid mipmap dimensions");
+  }
+}
+
+function requireBytes(data: Uint8Array, size: number): void {
+  if (data.length < size)
+    throw new RwParseError(`Truncated texture data: need ${size} bytes, got ${data.length}`);
+}
+
+function dxtBytes(dxtType: string, width: number, height: number): number {
+  const blocks = Math.ceil(width / 4) * Math.ceil(height / 4);
+  switch (dxtType) {
+    case D3DFormat.D3D_DXT1:
+      return blocks * 8;
+    case D3DFormat.D3D_DXT2:
+    case D3DFormat.D3D_DXT3:
+    case D3DFormat.D3D_DXT4:
+    case D3DFormat.D3D_DXT5:
+      return blocks * 16;
+    case D3DFormat.D3DFMT_A8L8:
+      return width * height * 2;
+    default:
+      throw new RwParseError(`Unsupported texture compression format: ${dxtType}`);
+  }
+}
+
+function rasterBytes(format: number): number {
+  switch (format) {
+    case RasterFormat.RASTER_LUM:
+      return 1;
+    case RasterFormat.RASTER_1555:
+    case RasterFormat.RASTER_565:
+    case RasterFormat.RASTER_4444:
+    case RasterFormat.RASTER_555:
+      return 2;
+    case RasterFormat.RASTER_888:
+    case RasterFormat.RASTER_8888:
+      return 4;
+    default:
+      throw new RwParseError(`Unsupported texture raster format: 0x${format.toString(16)}`);
   }
 }
