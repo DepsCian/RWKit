@@ -18,35 +18,47 @@ export class TxdParser extends RwFile {
 
   public parseStructure(options: TxdStructureOptions = {}): RwTxdStructure {
     return {
-      textureDictionary: this._readDictionary(() =>
-        this._readTextureStructure(options.copyData === true),
+      textureDictionary: this._readDictionary((parentEnd) =>
+        this._readTextureStructure(options.copyData === true, parentEnd),
       ),
     };
   }
 
   public readTextureDictionary(): RwTextureDictionary {
-    return this._readDictionary(() => this.readTextureNative());
+    return this._readDictionary((parentEnd) => this._readNative(parentEnd));
   }
 
-  private _readDictionary<T>(readTexture: () => T): { textureCount: number; textureNatives: T[] } {
-    this.readSectionHeader();
-    this.readSectionHeader();
+  private _readDictionary<T>(readTexture: (parentEnd: number) => T): {
+    textureCount: number;
+    textureNatives: T[];
+  } {
+    return this._restoreOnFailure(() => {
+      const dictionaryEnd = this._readChildHeader(this.getSize(), "texture dictionary");
+      const structureEnd = this._readChildHeader(dictionaryEnd, "texture dictionary structure");
+      if (structureEnd - this.getPosition() < 4)
+        throw new RwParseError("Texture dictionary structure is too small");
 
-    const textureCount = this.readUint16();
-    this.skip(2);
+      const textureCount = this.readUint16();
+      this.setPosition(structureEnd);
 
-    const textureNatives: T[] = [];
-    for (let i = 0; i < textureCount; i++) {
-      textureNatives.push(readTexture());
-    }
+      const textureNatives: T[] = [];
+      for (let i = 0; i < textureCount; i++) {
+        textureNatives.push(readTexture(dictionaryEnd));
+      }
 
-    this.skip(this.readSectionHeader().sectionSize);
+      const extensionEnd = this._readChildHeader(dictionaryEnd, "texture dictionary extension");
+      this.setPosition(extensionEnd);
 
-    return { textureCount, textureNatives };
+      return { textureCount, textureNatives };
+    });
   }
 
   public readTextureNative(): RwTextureNative {
-    const source = this._readTextureStructure(false);
+    return this._restoreOnFailure(() => this._readNative(this.getSize()));
+  }
+
+  private _readNative(parentEnd: number): RwTextureNative {
+    const source = this._readTextureStructure(false, parentEnd);
     const { palette, compressionFlags, mipmaps, ...metadata } = source;
     return {
       ...metadata,
@@ -54,17 +66,11 @@ export class TxdParser extends RwFile {
     };
   }
 
-  private _readTextureStructure(copyData: boolean): RwTextureNativeStructure {
-    const native = this.readSectionHeader();
-    const nativeEnd = this.getPosition() + native.sectionSize;
-    const structure = this.readSectionHeader();
-    const structureEnd = this.getPosition() + structure.sectionSize;
-    if (
-      nativeEnd > this.getSize() ||
-      structureEnd > nativeEnd ||
-      structureEnd - this.getPosition() < 88
-    ) {
-      throw new RwParseError("Invalid native texture section bounds");
+  private _readTextureStructure(copyData: boolean, parentEnd: number): RwTextureNativeStructure {
+    const nativeEnd = this._readChildHeader(parentEnd, "native texture");
+    const structureEnd = this._readChildHeader(nativeEnd, "native texture structure");
+    if (structureEnd - this.getPosition() < 88) {
+      throw new RwParseError("Native texture structure is too small");
     }
 
     const platformId = this.readUint32();
@@ -113,10 +119,7 @@ export class TxdParser extends RwFile {
     }
 
     this.setPosition(structureEnd);
-    if (nativeEnd - this.getPosition() < 12) throw new RwParseError("Missing texture extension");
-    const extension = this.readSectionHeader();
-    if (extension.sectionSize > nativeEnd - this.getPosition())
-      throw new RwParseError("Invalid texture extension bounds");
+    this._readChildHeader(nativeEnd, "texture extension");
     this.setPosition(nativeEnd);
 
     return {
@@ -147,5 +150,24 @@ export class TxdParser extends RwFile {
     if (size > end - this.getPosition())
       throw new RwParseError("Texture payload exceeds its section");
     return copyData ? this.readBytes(size) : this.readView(size);
+  }
+
+  private _readChildHeader(parentEnd: number, name: string): number {
+    const remaining = parentEnd - this.getPosition();
+    if (remaining < 12) throw new RwParseError(`Missing ${name} section header`);
+    const { sectionSize } = this.readSectionHeader();
+    const end = this.getPosition() + sectionSize;
+    if (end > parentEnd) throw new RwParseError(`Invalid ${name} section bounds`);
+    return end;
+  }
+
+  private _restoreOnFailure<T>(read: () => T): T {
+    const start = this.getPosition();
+    try {
+      return read();
+    } catch (error) {
+      this.setPosition(start);
+      throw error;
+    }
   }
 }
