@@ -35,7 +35,7 @@ console.log(dff.dummies);                          // Node names
 console.log(dff.animNodes);                        // Animation hierarchy
 ```
 
-Previously published as [rw-parser-ng](MIGRATION.md). RWKit is maintained by DepsCian; see [credits](CREDITS.md) for project origins.
+Documentation, guides, and a live TXD viewer: [depscian.github.io/RWKit](https://depscian.github.io/RWKit/). Previously published as [rw-parser-ng](MIGRATION.md). RWKit is maintained by DepsCian; see [credits](CREDITS.md) for project origins.
 
 ## Supported Formats
 
@@ -157,6 +157,8 @@ const dff = parser.parse();
 ```
 
 A plain `Uint8Array` or `ArrayBuffer` is not accepted and fails with misleading parse errors. This setup was verified with a Vite production build running in Chromium; other bundlers have not been tested. `parseFxpFile` reads from the filesystem and is Node.js only; use `parseFxpContent` with a string in browsers.
+
+The [live TXD viewer](https://depscian.github.io/RWKit/demo) is a working reference implementation, and the [browser guide](https://depscian.github.io/RWKit/guide/browser) explains the setup.
 
 ## Supported RenderWare Versions
 
@@ -334,8 +336,13 @@ bun run lint
 bun run format
 ```
 
+The documentation site lives in `site/` as a separate VitePress package; see [site/README.md](site/README.md).
+
 ## Project resources
 
+- [Documentation](https://depscian.github.io/RWKit/)
+- [API reference](https://depscian.github.io/RWKit/api/)
+- [Live TXD viewer](https://depscian.github.io/RWKit/demo)
 - [Contributing](CONTRIBUTING.md)
 - [Release process](docs/releases.md)
 - [Migration](MIGRATION.md)

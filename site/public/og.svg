@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#111c33"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <g transform="translate(1010 60) scale(3.2)" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linejoin="round" opacity="0.35">
+    <path d="M32 9 52 20.5v23L32 55 12 43.5v-23z"/>
+    <path d="M32 9v23m0 0L12 20.5M32 32l20-11.5M32 32v23"/>
+  </g>
+  <rect x="80" y="150" width="10" height="190" fill="#38bdf8"/>
+  <text x="120" y="290" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="168" font-weight="700" fill="#f8fafc">RWKit</text>
+  <text x="124" y="355" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="40" fill="#cbd5e1">RenderWare parsers for JavaScript and TypeScript</text>
+  <g font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="30" font-weight="700" fill="#38bdf8">
+    <rect x="124" y="440" width="120" height="60" rx="10" fill="none" stroke="#38bdf8" stroke-width="3"/>
+    <text x="184" y="481" text-anchor="middle">DFF</text>
+    <rect x="268" y="440" width="120" height="60" rx="10" fill="none" stroke="#38bdf8" stroke-width="3"/>
+    <text x="328" y="481" text-anchor="middle">TXD</text>
+    <rect x="412" y="440" width="120" height="60" rx="10" fill="none" stroke="#38bdf8" stroke-width="3"/>
+    <text x="472" y="481" text-anchor="middle">IFP</text>
+    <rect x="556" y="440" width="120" height="60" rx="10" fill="none" stroke="#38bdf8" stroke-width="3"/>
+    <text x="616" y="481" text-anchor="middle">FXP</text>
+  </g>
+  <text x="124" y="580" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="26" fill="#94a3b8">npm install rwkit</text>
+</svg>

@@ -11,3 +11,6 @@ coverage/
 Thumbs.db
 
 re/
+
+site/.vitepress/dist/
+site/.vitepress/cache/

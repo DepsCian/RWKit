@@ -13,6 +13,10 @@ This is a Bun-based TypeScript library for RenderWare assets. The package entry 
 - Document module behavior in its README. Update this file when architecture or cross-module conventions change.
 - Do not add unit tests unless requested. Verify fixes with the existing suite and targeted runtime checks.
 
+## Documentation site
+
+The docs site lives in `site/` (VitePress, TypeDoc API reference, TXD inspector demo) and is a separate bun project, not a root workspace; its dependencies never reach the published package. It aliases `rwkit` to `src/index.ts`. Runnable examples live in `site/snippets/` and are embedded in the pages with code imports; keep them biome-clean and run `bun run typecheck:examples` in `site/`. Browser use needs a global `Buffer` and Buffer input (documented in `site/guide/browser.md`). The `Docs` workflow builds on pull requests and deploys to GitHub Pages from master; the job name `docs-build` must never reuse the required check name `build`. Details: `site/README.md`.
+
 ## Repository and releases
 
 The repository is DepsCian/RWKit and the npm package is rwkit. Keep upstream attribution in CREDITS.md and ship it with LICENSE. MIGRATION.md describes the legacy package transition; never rewrite history or remove legacy tags.

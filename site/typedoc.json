@@ -1,0 +1,18 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": ["../src/index.ts"],
+  "tsconfig": "../tsconfig.json",
+  "out": ".vitepress/dist/api",
+  "name": "RWKit API",
+  "readme": "none",
+  "excludePrivate": true,
+  "excludeInternal": true,
+  "excludeExternals": true,
+  "githubPages": false,
+  "gitRevision": "master",
+  "sourceLinkTemplate": "https://github.com/DepsCian/RWKit/blob/{gitRevision}/{path}",
+  "navigationLinks": {
+    "GitHub": "https://github.com/DepsCian/RWKit",
+    "npm": "https://www.npmjs.com/package/rwkit"
+  }
+}
