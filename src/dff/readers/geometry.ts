@@ -131,14 +131,16 @@ export function readGeometry(file: RwFile, versionNumber: number): RwGeometry {
         effects2d = read2dEffects(file, extHeader.sectionSize);
         break;
       case RwSections.RwExtraVertColour:
-        extraVertColour = [];
-        for (let i = 0; i < vertexCount; i++) {
-          extraVertColour.push({
-            r: file.readUint8(),
-            g: file.readUint8(),
-            b: file.readUint8(),
-            a: file.readUint8(),
-          });
+        if (file.readUint32() !== 0) {
+          extraVertColour = [];
+          for (let i = 0; i < vertexCount; i++) {
+            extraVertColour.push({
+              r: file.readUint8(),
+              g: file.readUint8(),
+              b: file.readUint8(),
+              a: file.readUint8(),
+            });
+          }
         }
         break;
       case RwSections.RwBreakable:

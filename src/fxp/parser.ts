@@ -1,43 +1,41 @@
 import { RwParseError } from "../core/errors";
 import { INFO_TYPE_MAP, parseInfo } from "./info-parser";
+import { isBlockEnd, parseAllInterps } from "./interp-parser";
+import { FxpLineCursor } from "./line-cursor";
 import type {
   FxBoundingSphere,
   FxEmitterBP,
   FxInfo,
-  FxInterpData,
-  FxKeyframe,
   FxMatrix,
   FxProject,
   FxSystemBP,
 } from "./types";
 
 class FxpParserImpl {
-  private _lines: string[] = [];
-  private _pos = 0;
+  private _cursor = new FxpLineCursor("");
 
   parse(content: string): FxProject {
-    this._lines = content.split("\n").map((l) => l.trim());
-    this._pos = 0;
+    this._cursor = new FxpLineCursor(content);
 
     const systems = new Map<string, FxSystemBP>();
-    this._expectLine("FX_PROJECT_DATA:");
+    this._cursor.expectLine("FX_PROJECT_DATA:");
 
-    while (this._pos < this._lines.length) {
-      const line = this._currentLine();
+    while (!this._cursor.atEnd) {
+      const line = this._cursor.current();
       if (!line) {
-        this._pos++;
+        this._cursor.advance();
         continue;
       }
 
       if (line === "FX_SYSTEM_DATA:") {
-        this._pos++;
-        this._skipEmpty();
-        const version = parseInt(this._currentLine(), 10);
-        this._pos++;
+        this._cursor.advance();
+        this._cursor.skipEmpty();
+        const version = parseInt(this._cursor.current(), 10);
+        this._cursor.advance();
         const system = this._parseSystem(version);
         systems.set(system.name, system);
       } else {
-        this._pos++;
+        this._cursor.advance();
       }
     }
 
@@ -45,27 +43,27 @@ class FxpParserImpl {
   }
 
   private _parseSystem(version: number): FxSystemBP {
-    this._skipEmpty();
+    this._cursor.skipEmpty();
 
-    const filename = version > 100 ? this._readField("FILENAME:") : "";
-    const name = this._readField("NAME:");
-    const length = parseFloat(this._readField("LENGTH:"));
+    const filename = version > 100 ? this._cursor.readField("FILENAME:") : "";
+    const name = this._cursor.readField("NAME:");
+    const length = parseFloat(this._cursor.readField("LENGTH:"));
 
     let loopIntervalMin = 0,
       loopLength = 0;
     if (version >= 106) {
-      loopIntervalMin = parseFloat(this._currentLine());
-      this._pos++;
-      loopLength = parseFloat(this._currentLine());
-      this._pos++;
+      loopIntervalMin = parseFloat(this._cursor.current());
+      this._cursor.advance();
+      loopLength = parseFloat(this._cursor.current());
+      this._cursor.advance();
     }
 
-    const playMode = parseInt(this._readField("PLAYMODE:"), 10);
-    const cullDist = parseFloat(this._readField("CULLDIST:"));
+    const playMode = parseInt(this._cursor.readField("PLAYMODE:"), 10);
+    const cullDist = parseFloat(this._cursor.readField("CULLDIST:"));
 
     let boundingSphere: FxBoundingSphere | null = null;
     if (version > 103) {
-      const parts = this._readField("BOUNDINGSPHERE:").split(/\s+/).map(parseFloat);
+      const parts = this._cursor.readField("BOUNDINGSPHERE:").split(/\s+/).map(parseFloat);
       boundingSphere = {
         x: parts[0],
         y: parts[1],
@@ -74,31 +72,27 @@ class FxpParserImpl {
       };
     }
 
-    const primCountText = this._readField("NUM_PRIMS:");
-    const numPrims = Number(primCountText);
-    if (!primCountText || !Number.isSafeInteger(numPrims) || numPrims < 0) {
-      throw new RwParseError(`Invalid NUM_PRIMS at line ${this._pos}: ${primCountText}`);
-    }
+    const numPrims = this._cursor.readCount("NUM_PRIMS:");
     const prims: FxEmitterBP[] = [];
 
     for (let i = 0; i < numPrims; i++) {
-      this._skipEmpty();
-      if (this._currentLine() !== "FX_PRIM_EMITTER_DATA:") {
+      this._cursor.skipEmpty();
+      if (this._cursor.current() !== "FX_PRIM_EMITTER_DATA:") {
         throw new RwParseError(
-          `Expected emitter ${i + 1} of ${numPrims} for system "${name}" at line ${this._pos + 1}, found ${this._currentLine() || "end of input"}`,
+          `Expected emitter ${i + 1} of ${numPrims} for system "${name}" at line ${this._cursor.position + 1}, found ${this._cursor.current() || "end of input"}`,
         );
       }
-      this._pos++;
+      this._cursor.advance();
       prims.push(this._parsePrimEmitter(version));
     }
 
     if (version >= 108) {
-      this._skipEmpty();
-      if (this._currentLine()?.startsWith("OMITTEXTURES:")) this._pos++;
+      this._cursor.skipEmpty();
+      if (this._cursor.current()?.startsWith("OMITTEXTURES:")) this._cursor.advance();
     }
     if (version >= 109) {
-      this._skipEmpty();
-      if (this._currentLine()?.startsWith("TXDNAME:")) this._pos++;
+      this._cursor.skipEmpty();
+      if (this._cursor.current()?.startsWith("TXDNAME:")) this._cursor.advance();
     }
 
     return {
@@ -115,10 +109,10 @@ class FxpParserImpl {
   }
 
   private _parsePrimEmitter(version: number): FxEmitterBP {
-    this._skipEmpty();
-    this._expectLine("FX_PRIM_BASE_DATA:");
+    this._cursor.skipEmpty();
+    this._cursor.expectLine("FX_PRIM_BASE_DATA:");
 
-    const name = this._readField("NAME:");
+    const name = this._cursor.readField("NAME:");
     const matrix = this._parseMatrix();
 
     const textures: (string | null)[] = [this._readNullableTexture("TEXTURE:")];
@@ -128,17 +122,22 @@ class FxpParserImpl {
       textures.push(this._readNullableTexture("TEXTURE4:"));
     }
 
-    const alphaOn = this._readField("ALPHAON:") === "1";
-    const srcBlendId = parseInt(this._readField("SRCBLENDID:"), 10);
-    const dstBlendId = parseInt(this._readField("DSTBLENDID:"), 10);
+    const alphaOn = this._cursor.readField("ALPHAON:") === "1";
+    const srcBlendId = parseInt(this._cursor.readField("SRCBLENDID:"), 10);
+    const dstBlendId = parseInt(this._cursor.readField("DSTBLENDID:"), 10);
 
-    const numInfos = parseInt(this._readField("NUM_INFOS:"), 10);
+    const numInfos = this._cursor.readCount("NUM_INFOS:");
     const infos: FxInfo[] = [];
 
     for (let i = 0; i < numInfos; i++) {
-      this._skipEmpty();
-      const infoType = this._currentLine();
-      this._pos++;
+      this._cursor.skipEmpty();
+      const infoType = this._cursor.current();
+      if (!infoType.startsWith("FX_INFO_")) {
+        throw new RwParseError(
+          `Expected info entry ${i + 1} of ${numInfos} for emitter "${name}" at line ${this._cursor.position + 1}, found ${infoType || "end of input"}`,
+        );
+      }
+      this._cursor.advance();
 
       const typeKey = INFO_TYPE_MAP[infoType];
       if (!typeKey) {
@@ -146,22 +145,23 @@ class FxpParserImpl {
         continue;
       }
 
-      this._skipEmpty();
-      if (this._currentLine()?.startsWith("TIMEMODEPRT:")) this._pos++;
+      this._cursor.skipEmpty();
+      if (this._cursor.current()?.startsWith("TIMEMODEPRT:")) this._cursor.advance();
 
       const interps =
-        typeKey === "underwater" || typeKey === "selflit" ? {} : this._parseAllInterps();
+        typeKey === "underwater" || typeKey === "selflit" ? {} : parseAllInterps(this._cursor);
       const info = parseInfo(typeKey, interps);
       if (info) infos.push(info);
     }
 
     let lodStart = 0,
       lodEnd = 0;
-    this._skipEmpty();
-    if (this._currentLine()?.startsWith("LODSTART:"))
-      lodStart = parseFloat(this._readField("LODSTART:"));
-    this._skipEmpty();
-    if (this._currentLine()?.startsWith("LODEND:")) lodEnd = parseFloat(this._readField("LODEND:"));
+    this._cursor.skipEmpty();
+    if (this._cursor.current()?.startsWith("LODSTART:"))
+      lodStart = parseFloat(this._cursor.readField("LODSTART:"));
+    this._cursor.skipEmpty();
+    if (this._cursor.current()?.startsWith("LODEND:"))
+      lodEnd = parseFloat(this._cursor.readField("LODEND:"));
 
     return {
       name,
@@ -176,62 +176,9 @@ class FxpParserImpl {
     };
   }
 
-  private _parseAllInterps(): Record<string, FxInterpData> {
-    const result: Record<string, FxInterpData> = {};
-
-    while (this._pos < this._lines.length) {
-      this._skipEmpty();
-      const line = this._currentLine();
-      if (this._isBlockEnd(line)) break;
-
-      if (line.endsWith(":") && !line.startsWith("FX_")) {
-        const fieldName = line.slice(0, -1).toUpperCase();
-        this._pos++;
-        this._skipEmpty();
-        if (this._currentLine() === "FX_INTERP_DATA:") {
-          result[fieldName] = this._parseInterpolation();
-        }
-      } else {
-        this._pos++;
-      }
-    }
-
-    return result;
-  }
-
-  private _isBlockEnd(line: string): boolean {
-    return (
-      !line ||
-      line.startsWith("FX_INFO_") ||
-      line.startsWith("LODSTART:") ||
-      line.startsWith("LODEND:") ||
-      line.startsWith("FX_PRIM_") ||
-      line.startsWith("FX_SYSTEM_DATA:") ||
-      line.startsWith("OMITTEXTURES:") ||
-      line.startsWith("TXDNAME:")
-    );
-  }
-
-  private _parseInterpolation(): FxInterpData {
-    this._expectLine("FX_INTERP_DATA:");
-    const looped = this._readField("LOOPED:") === "1";
-    const numKeys = parseInt(this._readField("NUM_KEYS:"), 10);
-
-    const keys: FxKeyframe[] = [];
-    for (let i = 0; i < numKeys; i++) {
-      this._expectLine("FX_KEYFLOAT_DATA:");
-      keys.push({
-        time: parseFloat(this._readField("TIME:")),
-        value: parseFloat(this._readField("VAL:")),
-      });
-    }
-
-    return { looped, keys };
-  }
-
   private _parseMatrix(): FxMatrix {
-    this._skipEmpty();
-    const line = this._currentLine();
+    this._cursor.skipEmpty();
+    const line = this._cursor.current();
     if (!line?.startsWith("MATRIX:")) {
       return {
         right: { x: 1, y: 0, z: 0 },
@@ -242,7 +189,7 @@ class FxpParserImpl {
     }
 
     const p = line.slice(7).trim().split(/\s+/).map(parseFloat);
-    this._pos++;
+    this._cursor.advance();
 
     return {
       right: { x: p[0], y: p[1], z: p[2] },
@@ -253,33 +200,16 @@ class FxpParserImpl {
   }
 
   private _skipUnknownInfo(): void {
-    while (this._pos < this._lines.length && !this._isBlockEnd(this._currentLine())) this._pos++;
-  }
-
-  private _readField(prefix: string): string {
-    this._skipEmpty();
-    const line = this._currentLine();
-    if (!line?.startsWith(prefix)) return "";
-    this._pos++;
-    return line.slice(prefix.length).trim();
+    for (;;) {
+      this._cursor.skipEmpty();
+      if (this._cursor.atEnd || isBlockEnd(this._cursor.current())) return;
+      this._cursor.advance();
+    }
   }
 
   private _readNullableTexture(prefix: string): string | null {
-    const val = this._readField(prefix);
+    const val = this._cursor.readField(prefix);
     return val === "NULL" || val === "" ? null : val;
-  }
-
-  private _expectLine(expected: string): void {
-    this._skipEmpty();
-    if (this._currentLine() === expected) this._pos++;
-  }
-
-  private _skipEmpty(): void {
-    while (this._pos < this._lines.length && this._lines[this._pos].trim() === "") this._pos++;
-  }
-
-  private _currentLine(): string {
-    return this._lines[this._pos] ?? "";
   }
 }
 
