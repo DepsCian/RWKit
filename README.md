@@ -54,8 +54,8 @@ const dff = parser.parse();
 // Access parsed data
 console.log(dff.version);                          // "RenderWare 3.6.0.3 (SA)"
 console.log(dff.modelType);                        // DffModelType.SKIN | VEHICLE | GENERIC
-console.log(dff.geometryList.geometries.length);   // Number of geometries
-console.log(dff.frameList.frames.length);          // Number of frames
+console.log(dff.geometryList?.geometries.length);  // Number of geometries (geometryList is null if absent)
+console.log(dff.frameList?.frames.length);         // Number of frames (frameList is null if absent)
 console.log(dff.dummies);                          // Node names
 console.log(dff.animNodes);                        // Animation hierarchy
 ```
@@ -122,12 +122,14 @@ const project = parseFxpFile('effects.fxp');
 
 // From string content
 const content = readFileSync('effects.fxp', 'utf-8');
-const project = parseFxpContent(content);
+const sameProject = parseFxpContent(content);
 
 for (const [name, system] of project.systems) {
     console.log(name, system.length);    // System name and duration
+    console.log(system.boundingSphere ?? 'no bounding sphere');
     for (const emitter of system.prims) {
-        console.log(emitter.name, emitter.textures);
+        const textures = emitter.textures.filter((texture): texture is string => texture !== null);
+        console.log(emitter.name, textures);
     }
 }
 ```
@@ -158,8 +160,8 @@ interface RwDff {
     modelType: DffModelType;           // GENERIC, SKIN, or VEHICLE
     version: string;                   // Human-readable version
     versionNumber: number;             // Numeric version
-    geometryList: RwGeometryList;      // Meshes with vertices, normals, UVs
-    frameList: RwFrameList;            // Bone/node hierarchy
+    geometryList: RwGeometryList | null; // Meshes with vertices, normals, UVs (null if absent)
+    frameList: RwFrameList | null;     // Bone/node hierarchy (null if absent)
     atomics: number[];                 // Geometry-to-frame mapping
     dummies: string[];                 // Node names
     animNodes: RwAnimNode[];           // Animation node data
@@ -233,7 +235,7 @@ interface FxSystemBP {
     length: number;
     playMode: number;
     cullDist: number;
-    boundingSphere: FxBoundingSphere;
+    boundingSphere: FxBoundingSphere | null;
     prims: FxEmitterBP[];
 }
 ```
