@@ -11,3 +11,5 @@ By default palette and mip data share the input buffer. Treat that buffer as imm
 `decodeTextureMipmap(texture, level = 0)` returns a fresh RGBA Uint8Array and does not cache results or mutate the structure. Invalid indices throw RangeError. Unsupported formats, invalid dimensions, and truncated encoded payloads throw RwParseError. Structure parsing retains unknown formats for metadata inspection but rejects truncated structures and payloads crossing native section boundaries.
 
 Compressed blocks include padding to 4x4 boundaries; decoded output is clipped to the actual mip dimensions. Uncompressed formats retain existing codec layout, including four-byte storage for RASTER_888. Workers and asynchronous decoding are not provided.
+
+D3D9 textures whose D3D format is A8L8 decode to RGBA (luminance replicated into RGB, alpha kept) whether or not the compressed flag is set.
