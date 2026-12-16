@@ -56,10 +56,23 @@ function metaFor(title: string, description: string, url: string): HeadConfig[] 
   ];
 }
 
+function tagKey([tag, attrs = {}]: HeadConfig): string | null {
+  if (tag === "link" && attrs.rel === "canonical") return "link:canonical";
+  if (tag === "meta" && typeof attrs.property === "string" && attrs.property.startsWith("og:")) {
+    return `meta:${attrs.property}`;
+  }
+  if (tag === "meta" && typeof attrs.name === "string" && attrs.name.startsWith("twitter:")) {
+    return `meta:${attrs.name}`;
+  }
+  if (tag === "script" && attrs.type === "application/ld+json") return "script:ld+json";
+  return null;
+}
+
 /**
- * Appends route-specific tags (canonical, Open Graph, Twitter, home JSON-LD) to the page's
- * frontmatter head. VitePress renders them into the static HTML once and swaps them on
- * client-side navigation, so they never go stale.
+ * Sets route-specific tags (canonical, Open Graph, Twitter, home JSON-LD) in the page's
+ * frontmatter head, replacing any page-defined tag with the same key and keeping unrelated
+ * entries. VitePress renders them into the static HTML once and swaps them on client-side
+ * navigation, so they never go stale.
  */
 export function attachSeoHead(pageData: PageData): void {
   const url = canonicalUrl(pageData.relativePath);
@@ -67,8 +80,13 @@ export function attachSeoHead(pageData: PageData): void {
   if (pageData.relativePath === "index.md") {
     tags.push(["script", { type: "application/ld+json" }, JSON.stringify(softwareSourceCode)]);
   }
+  const managedKeys = new Set(tags.map(tagKey));
   const existing = (pageData.frontmatter.head ?? []) as HeadConfig[];
-  pageData.frontmatter.head = [...existing, ...tags];
+  const unrelated = existing.filter((entry) => {
+    const key = tagKey(entry);
+    return key === null || !managedKeys.has(key);
+  });
+  pageData.frontmatter.head = [...unrelated, ...tags];
 }
 
 /** Keeps the built-in 404 page out of search indexes. It is the only static-only head tag. */

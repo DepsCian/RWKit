@@ -21,13 +21,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: docs-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
   docs-build:
     name: docs-build
     runs-on: ubuntu-latest
+    concurrency:
+      group: docs-build-${{ github.ref }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -41,12 +41,7 @@ jobs:
         working-directory: site
       - name: Typecheck examples
         working-directory: site
-        run: |
-          if [ -f snippets/tsconfig.json ]; then
-            bun run typecheck:examples
-          else
-            echo "Skipping examples typecheck: site/snippets/tsconfig.json does not exist yet"
-          fi
+        run: bun run typecheck:examples
       - run: bun run build
         working-directory: site
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
@@ -58,6 +53,7 @@ jobs:
     needs: docs-build
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pages: write
       id-token: write
     concurrency:
@@ -67,5 +63,17 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - id: freshness
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head_sha=$(gh api repos/${{ github.repository }}/commits/master --jq .sha)
+          if [ "$head_sha" = "${{ github.sha }}" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping deploy: master moved to $head_sha, a newer run will deploy it."
+          fi
       - id: deployment
+        if: steps.freshness.outputs.current == 'true'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

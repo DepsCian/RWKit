@@ -22,7 +22,7 @@ Static site for https://depscian.github.io/RWKit/ (base `/RWKit/`), built with V
 
 ## Build
 
-`bun run build` runs VitePress, then TypeDoc, then `scripts/append-api-sitemap.ts`, which appends every `dist/api/**/*.html` URL to `dist/sitemap.xml` (sorted, no `lastmod`, idempotent).
+`bun run build` runs VitePress, then TypeDoc, then `scripts/append-api-sitemap.ts`, which appends every `dist/api/**/*.html` URL to `dist/sitemap.xml` (sorted, no `lastmod`; it first removes existing API entries, so reruns never leave stale or duplicate URLs).
 
 ## Demo limits
 
@@ -36,7 +36,7 @@ The API reference is not a VitePress page. Link it with raw HTML, `<a href="/RWK
 
 ## Deployment
 
-`.github/workflows/docs.yml` (`Docs`): `docs-build` runs on PRs and master pushes touching `site/`, `src/`, root `tsconfig.json`, `package.json`, `bun.lock` or the workflow, and cancels superseded runs of the same ref; `docs-deploy` publishes on master push and manual dispatch only.
+`.github/workflows/docs.yml` (`Docs`): `docs-build` runs on PRs and master pushes touching `site/`, `src/`, root `tsconfig.json`, `package.json`, `bun.lock` or the workflow, and cancels superseded builds of the same ref (job-level concurrency, so an active deploy is never cancelled); `docs-deploy` publishes on master push and manual dispatch only, in the `pages` group without cancellation. Its first step compares `github.sha` with the current head of master and skips `deploy-pages` when master has moved on, so an older build cannot overwrite a newer one.
 One-time setup: repository Settings -> Pages -> Source: GitHub Actions.
 TypeScript is held at 5.x because TypeDoc does not yet support 7.
 

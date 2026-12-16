@@ -84,7 +84,7 @@ Measured with Vite 8 on 2026-12-17, single minified chunk, gzip level 9, importi
 | `TxdParser` only | 57,182 B | 14,679 B |
 | `buffer` polyfill | 26.84 kB | 8.17 kB |
 
-The published package is CommonJS, so the bundler cannot tree-shake it: importing only `TxdParser` saves 42 bytes. The demo on this site measures differently because VitePress (Vite 5.4) compiles the TypeScript source directly through an alias, which tree-shakes. Its lazy chunks are 13,379 B raw / 4,194 B gzip for RWKit and 28,046 B raw / 8,556 B gzip for the polyfill. Do not expect those figures from `npm install rwkit`.
+The published package is CommonJS, so the bundler cannot tree-shake it: importing only `TxdParser` saves 42 bytes. The demo on this site measures differently because VitePress (Vite 5.4) compiles the TypeScript source directly through an alias, which tree-shakes. Its lazy chunks, measured from the same build, are about 14 kB raw / 4.5 kB gzip for RWKit and about 28 kB raw / 8.5 kB gzip for the polyfill. Do not expect those figures from `npm install rwkit`.
 
 ## What was not verified?
 
