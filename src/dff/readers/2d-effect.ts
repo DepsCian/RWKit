@@ -11,62 +11,51 @@ import {
   type Rw2dEffectRoadsign,
   Rw2dEffectType,
 } from "../types";
+import { readRecord } from "./record";
 
-export function read2dEffects(file: RwFile, sectionSize: number): Rw2dEffect[] {
-  const effects: Rw2dEffect[] = [];
-  const endPosition = file.getPosition() + sectionSize;
-  const effectCount = file.readUint32();
+export function read2dEffects(parent: RwFile, sectionSize: number): Rw2dEffect[] {
+  return readRecord(parent, sectionSize, parent.getSize(), "2D effect section", (file) => {
+    const effects: Rw2dEffect[] = [];
+    const effectCount = file.readUint32();
 
-  for (let i = 0; i < effectCount && file.getPosition() < endPosition; i++) {
-    const effect = read2dEffect(file);
-    if (effect) effects.push(effect);
-  }
+    for (let i = 0; i < effectCount && file.getPosition() < file.getSize(); i++) {
+      const effect = read2dEffect(file);
+      if (effect) effects.push(effect);
+    }
 
-  file.setPosition(endPosition);
-  return effects;
+    return effects;
+  });
 }
 
-function read2dEffect(file: RwFile): Rw2dEffect | null {
+function read2dEffect(section: RwFile): Rw2dEffect | null {
   const position = {
-    x: file.readFloat(),
-    y: file.readFloat(),
-    z: file.readFloat(),
+    x: section.readFloat(),
+    y: section.readFloat(),
+    z: section.readFloat(),
   };
-  const type = file.readUint32() as Rw2dEffectType;
-  const dataSize = file.readUint32();
-  const dataStart = file.getPosition();
+  const type = section.readUint32() as Rw2dEffectType;
+  const dataSize = section.readUint32();
 
-  let effect: Rw2dEffect | null = null;
-
-  switch (type) {
-    case Rw2dEffectType.LIGHT:
-      effect = readLight(file, position);
-      break;
-    case Rw2dEffectType.PARTICLE:
-      effect = readParticle(file, position);
-      break;
-    case Rw2dEffectType.ATTRACTOR:
-      effect = readAttractor(file, position);
-      break;
-    case Rw2dEffectType.ENEX:
-      effect = readEnEx(file, position);
-      break;
-    case Rw2dEffectType.ROADSIGN:
-      effect = readRoadsign(file, position);
-      break;
-    case Rw2dEffectType.COVER_POINT:
-      effect = readCoverPoint(file, position);
-      break;
-    case Rw2dEffectType.ESCALATOR:
-      effect = readEscalator(file, position);
-      break;
-    default:
-      effect = readGeneric(file, position, type, dataSize);
-      break;
-  }
-
-  file.setPosition(dataStart + dataSize);
-  return effect;
+  return readRecord(section, dataSize, section.getSize(), "2D effect record", (file) => {
+    switch (type) {
+      case Rw2dEffectType.LIGHT:
+        return readLight(file, position);
+      case Rw2dEffectType.PARTICLE:
+        return readParticle(file, position);
+      case Rw2dEffectType.ATTRACTOR:
+        return readAttractor(file, position);
+      case Rw2dEffectType.ENEX:
+        return readEnEx(file, position);
+      case Rw2dEffectType.ROADSIGN:
+        return readRoadsign(file, position);
+      case Rw2dEffectType.COVER_POINT:
+        return readCoverPoint(file, position);
+      case Rw2dEffectType.ESCALATOR:
+        return readEscalator(file, position);
+      default:
+        return readGeneric(file, position, type, dataSize);
+    }
+  });
 }
 
 function readLight(file: RwFile, position: { x: number; y: number; z: number }): Rw2dEffectLight {
@@ -170,9 +159,10 @@ function readEnEx(file: RwFile, position: { x: number; y: number; z: number }): 
   const flags1 = file.readUint8();
   const skyColor = file.readUint8();
   const interiorName = file.readString(8).replace(/\0+$/, "");
-  const timeOn = file.readUint8();
-  const timeOff = file.readUint8();
-  const flags2 = file.readUint8();
+  const hasTimes = file.getSize() - file.getPosition() >= 3;
+  const timeOn = hasTimes ? file.readUint8() : 0;
+  const timeOff = hasTimes ? file.readUint8() : 24;
+  const flags2 = hasTimes ? file.readUint8() : 0;
 
   return {
     type: Rw2dEffectType.ENEX,
