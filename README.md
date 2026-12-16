@@ -6,29 +6,6 @@
 
 A TypeScript library for parsing RenderWare binary stream files used in GTA III, Vice City, and San Andreas.
 
-RWKit is maintained by DepsCian. See [migration instructions](MIGRATION.md) for existing users and [credits](CREDITS.md) for project origins.
-
-## Supported Formats
-
-| Format | Extension | Description |
-|--------|-----------|-------------|
-| DFF | `.dff` | 3D model geometry, materials, frames, skinning data |
-| TXD | `.txd` | Texture dictionaries with compressed/paletted textures |
-| IFP | `.ifp` | Skeletal animations (ANP3, ANPK formats) |
-| FXP | `.fxp` | Particle effect systems (GTA SA) |
-
-## Supported RenderWare Versions
-
-| Version | Build | Game |
-|---------|-------|------|
-| 3.1.0.0 | 200704 | GTA III (PS2) |
-| 3.2.0.0 | 204800 | GTA III (PC) |
-| 3.3.0.2 | 208898 | GTA III (PC), Vice City (PS2) |
-| 3.4.0.3 | 212995 | Vice City (PC) |
-| 3.4.0.5 | 212997 | GTA III (PS2), Vice City (Android/PC) |
-| 3.5.0.0 | 217088 | GTA III/VC (Xbox) |
-| 3.6.0.3 | 221187 | San Andreas |
-
 ## Installation
 
 ```sh
@@ -39,9 +16,7 @@ bun add rwkit
 npm install rwkit
 ```
 
-## Usage
-
-### DFF (3D Models)
+## Quickstart
 
 ```typescript
 import { DffParser } from 'rwkit';
@@ -60,7 +35,37 @@ console.log(dff.dummies);                          // Node names
 console.log(dff.animNodes);                        // Animation hierarchy
 ```
 
-### TXD (Textures)
+Previously published as [rw-parser-ng](MIGRATION.md). RWKit is maintained by DepsCian; see [credits](CREDITS.md) for project origins.
+
+## Supported Formats
+
+| Format | Extension | Description |
+|--------|-----------|-------------|
+| DFF | `.dff` | 3D model geometry, materials, frames, skinning data |
+| TXD | `.txd` | Texture dictionaries with compressed/paletted textures |
+| IFP | `.ifp` | Skeletal animations (ANP3, ANPK formats) |
+| FXP | `.fxp` | Particle effect systems (GTA SA) |
+
+## Parse GTA DFF models in JavaScript
+
+```typescript
+import { DffParser } from 'rwkit';
+import { readFileSync } from 'node:fs';
+
+const buffer = readFileSync('model.dff');
+const parser = new DffParser(buffer);
+const dff = parser.parse();
+
+// Access parsed data
+console.log(dff.version);                          // "RenderWare 3.6.0.3 (SA)"
+console.log(dff.modelType);                        // DffModelType.SKIN | VEHICLE | GENERIC
+console.log(dff.geometryList?.geometries.length);  // Number of geometries (geometryList is null if absent)
+console.log(dff.frameList?.frames.length);         // Number of frames (frameList is null if absent)
+console.log(dff.dummies);                          // Node names
+console.log(dff.animNodes);                        // Animation hierarchy
+```
+
+## Extract textures from GTA TXD files
 
 ```typescript
 import { TxdParser } from 'rwkit';
@@ -90,7 +95,7 @@ const pixels = decodeTextureMipmap(texture, 0);
 
 Each encoded mipmap has `width`, `height`, and `data: Uint8Array`. Decoded pixels are RGBA bytes. Structure data shares the input buffer by default; use `parseStructure({ copyData: true })` for independent storage. See [TXD parsing](src/txd/README.md) for ownership and error behavior.
 
-### IFP (Animations)
+## Read GTA IFP animations
 
 ```typescript
 import { IfpParser } from 'rwkit';
@@ -111,7 +116,7 @@ for (const anim of ifp.animations) {
 }
 ```
 
-### FXP (Particle Effects)
+## Parse San Andreas FXP particle effects
 
 ```typescript
 import { parseFxpFile, parseFxpContent } from 'rwkit';
@@ -134,7 +139,7 @@ for (const [name, system] of project.systems) {
 }
 ```
 
-### Browser Usage
+## Browser usage
 
 The library works in browsers with a Buffer polyfill (provided by bundlers like Webpack, Vite, or esbuild):
 
@@ -148,6 +153,20 @@ const buffer = Buffer.from(arrayBuffer);
 const parser = new DffParser(buffer);
 const dff = parser.parse();
 ```
+
+`parseFxpFile` reads from the filesystem and is Node.js only; use `parseFxpContent` with a string in browsers.
+
+## Supported RenderWare Versions
+
+| Version | Build | Game |
+|---------|-------|------|
+| 3.1.0.0 | 200704 | GTA III (PS2) |
+| 3.2.0.0 | 204800 | GTA III (PC) |
+| 3.3.0.2 | 208898 | GTA III (PC), Vice City (PS2) |
+| 3.4.0.3 | 212995 | Vice City (PC) |
+| 3.4.0.5 | 212997 | GTA III (PS2), Vice City (Android/PC) |
+| 3.5.0.0 | 217088 | GTA III/VC (Xbox) |
+| 3.6.0.3 | 221187 | San Andreas |
 
 ## API Reference
 
@@ -241,6 +260,40 @@ interface FxSystemBP {
 ```
 
 Supported effect info types: emrate, emsize, emspeed, emdir, emangle, emlife, empos, emweather, emrotation, noise, force, friction, attractpt, attractline, groundcollide, wind, jitter, rotspeed, float, underwater, colour, size, spriterect, heathaze, trail, flat, dir, animtex, colourrange, selflit, colourbright, smoke.
+
+
+## FAQ
+
+### Which games and RenderWare versions are supported?
+
+RWKit targets GTA III, Vice City, and San Andreas. See the Supported Formats table for file types and the Supported RenderWare Versions table for exact versions and builds.
+
+### Can I use RWKit in the browser?
+
+Yes, with a Buffer polyfill; see Browser usage. `parseFxpFile` is Node.js only, so use `parseFxpContent` with a string instead.
+
+### Does RWKit have runtime dependencies?
+
+No. The package declares no runtime dependencies.
+
+### How do I decode only one texture mip level?
+
+Call `parseStructure()` on `TxdParser` to get encoded mipmaps, then pass a texture and mip index to `decodeTextureMipmap`, for example `decodeTextureMipmap(texture, 0)`.
+
+### I used rw-parser-ng. How do I migrate?
+
+Replace imports from `rw-parser-ng` with imports from `rwkit`. See [MIGRATION.md](MIGRATION.md) for details.
+
+## Migration from rw-parser-ng
+
+RWKit is the continuation of rw-parser-ng. Parser classes, functions, types, and exports retain their names.
+
+```sh
+npm uninstall rw-parser-ng
+npm install rwkit
+```
+
+For Bun, use `bun remove rw-parser-ng` followed by `bun add rwkit`. See [MIGRATION.md](MIGRATION.md) for full details.
 
 ## Project Structure
 
