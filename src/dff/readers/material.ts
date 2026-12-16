@@ -1,3 +1,4 @@
+import { RwParseError } from "../../core/errors";
 import type { RwFile } from "../../core/rw-file";
 import type { RwMaterial, RwMaterialList, RwTexture } from "../types";
 
@@ -80,8 +81,12 @@ export function readMaterialList(file: RwFile): RwMaterialList {
     const materialIndex = materialIndices[i];
     if (materialIndex === -1) {
       materialData.push(readMaterial(file));
-    } else {
+    } else if (materialIndex >= 0 && materialIndex < i) {
       materialData.push(materialData[materialIndex]);
+    } else {
+      throw new RwParseError(
+        `Invalid material back-reference ${materialIndex} at entry ${i}: expected -1 or an index below ${i}`,
+      );
     }
   }
 
