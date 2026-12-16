@@ -2,6 +2,8 @@
 
 `TxdParser.parse()` and the public texture readers retain eager first-mipmap decoding and `number[][]` output. Pixel bytes are RGBA. Format selection is shared with explicit decoding.
 
+Every child section header (dictionary struct and extension, native, native struct and extension) is checked against its parent's declared end before it is read; failures throw RwParseError and restore the stream position. A dictionary of size zero is rejected because its required struct is missing.
+
 `parseStructure({ copyData?: boolean })` returns `RwTxdStructure`. Each texture retains metadata, exact `compressionFlags`, palette bytes, and all encoded mipmaps. A mipmap contains `width`, `height`, and `data: Uint8Array`. Dimensions halve with floor rounding, clamped to one. No pixels are decoded during structure parsing.
 
 By default palette and mip data share the input buffer. Treat that buffer as immutable while using results; retaining a view may retain the whole allocation. Views survive parser disposal. Set `copyData: true` for independent byte storage.
