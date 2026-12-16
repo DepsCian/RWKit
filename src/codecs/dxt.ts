@@ -91,21 +91,12 @@ export function bc2(
       colorPalette[5] = c1g;
       colorPalette[6] = c1b;
 
-      if (color0 > color1) {
-        colorPalette[8] = (2 * c0r + c1r) / 3;
-        colorPalette[9] = (2 * c0g + c1g) / 3;
-        colorPalette[10] = (2 * c0b + c1b) / 3;
-        colorPalette[12] = (c0r + 2 * c1r) / 3;
-        colorPalette[13] = (c0g + 2 * c1g) / 3;
-        colorPalette[14] = (c0b + 2 * c1b) / 3;
-      } else {
-        colorPalette[8] = (c0r + c1r) >> 1;
-        colorPalette[9] = (c0g + c1g) >> 1;
-        colorPalette[10] = (c0b + c1b) >> 1;
-        colorPalette[12] = 0;
-        colorPalette[13] = 0;
-        colorPalette[14] = 0;
-      }
+      colorPalette[8] = (2 * c0r + c1r) / 3;
+      colorPalette[9] = (2 * c0g + c1g) / 3;
+      colorPalette[10] = (2 * c0b + c1b) / 3;
+      colorPalette[12] = (c0r + 2 * c1r) / 3;
+      colorPalette[13] = (c0g + 2 * c1g) / 3;
+      colorPalette[14] = (c0b + 2 * c1b) / 3;
 
       const baseIndex = (y * width + x) << 2;
       for (let k = 0; k < 16; k++) {
@@ -174,21 +165,12 @@ export function bc3(
       colorPalette[5] = c1g;
       colorPalette[6] = c1b;
 
-      if (color0 > color1) {
-        colorPalette[8] = (2 * c0r + c1r) / 3;
-        colorPalette[9] = (2 * c0g + c1g) / 3;
-        colorPalette[10] = (2 * c0b + c1b) / 3;
-        colorPalette[12] = (c0r + 2 * c1r) / 3;
-        colorPalette[13] = (c0g + 2 * c1g) / 3;
-        colorPalette[14] = (c0b + 2 * c1b) / 3;
-      } else {
-        colorPalette[8] = (c0r + c1r) >> 1;
-        colorPalette[9] = (c0g + c1g) >> 1;
-        colorPalette[10] = (c0b + c1b) >> 1;
-        colorPalette[12] = 0;
-        colorPalette[13] = 0;
-        colorPalette[14] = 0;
-      }
+      colorPalette[8] = (2 * c0r + c1r) / 3;
+      colorPalette[9] = (2 * c0g + c1g) / 3;
+      colorPalette[10] = (2 * c0b + c1b) / 3;
+      colorPalette[12] = (c0r + 2 * c1r) / 3;
+      colorPalette[13] = (c0g + 2 * c1g) / 3;
+      colorPalette[14] = (c0b + 2 * c1b) / 3;
 
       if (alpha0 > alpha1) {
         alphaPalette[0] = alpha0;
