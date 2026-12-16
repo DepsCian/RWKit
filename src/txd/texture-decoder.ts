@@ -51,6 +51,10 @@ export function decodeTextureMipmap(texture: RwTextureNativeStructure, level = 0
     );
   }
   if (paletteType !== PaletteType.PALETTE_NONE) throw new RwParseError("Missing texture palette");
+  if (texture.platformId === PlatformType.D3D9 && texture.d3dFormat === D3DFormat.D3DFMT_A8L8) {
+    requireBytes(data, width * height * 2);
+    return decodeDxtBitmap(D3DFormat.D3DFMT_A8L8, data, width, height);
+  }
   const compression =
     texture.platformId === PlatformType.D3D8 && texture.compressionFlags !== 0
       ? `DXT${texture.compressionFlags}`
@@ -67,9 +71,6 @@ export function decodeTextureMipmap(texture: RwTextureNativeStructure, level = 0
       case D3DFormat.D3D_DXT4:
       case D3DFormat.D3D_DXT5:
         requireBytes(data, Math.ceil(width / 4) * Math.ceil(height / 4) * 16);
-        break;
-      case D3DFormat.D3DFMT_A8L8:
-        requireBytes(data, width * height * 2);
         break;
     }
     return decodeDxtBitmap(compression, data, width, height);
