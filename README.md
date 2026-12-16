@@ -141,20 +141,22 @@ for (const [name, system] of project.systems) {
 
 ## Browser usage
 
-The library works in browsers with a Buffer polyfill (provided by bundlers like Webpack, Vite, or esbuild):
+The parsers expect a Node.js style `Buffer`. The input must be a Buffer, and a global `Buffer` must exist because the library calls `Buffer.alloc` and `Buffer.from` internally. Bundlers such as Vite do not provide it, so install the `buffer` package and register it once:
 
 ```typescript
+import { Buffer } from 'buffer';
 import { DffParser } from 'rwkit';
+
+(globalThis as { Buffer?: typeof Buffer }).Buffer = Buffer;
 
 const response = await fetch('model.dff');
 const arrayBuffer = await response.arrayBuffer();
-const buffer = Buffer.from(arrayBuffer);
 
-const parser = new DffParser(buffer);
+const parser = new DffParser(Buffer.from(arrayBuffer));
 const dff = parser.parse();
 ```
 
-`parseFxpFile` reads from the filesystem and is Node.js only; use `parseFxpContent` with a string in browsers.
+A plain `Uint8Array` or `ArrayBuffer` is not accepted and fails with misleading parse errors. This setup was verified with a Vite production build running in Chromium; other bundlers have not been tested. `parseFxpFile` reads from the filesystem and is Node.js only; use `parseFxpContent` with a string in browsers.
 
 ## Supported RenderWare Versions
 
@@ -270,7 +272,7 @@ RWKit targets GTA III, Vice City, and San Andreas. See the Supported Formats tab
 
 ### Can I use RWKit in the browser?
 
-Yes, with a Buffer polyfill; see Browser usage. `parseFxpFile` is Node.js only, so use `parseFxpContent` with a string instead.
+Yes, but the parsers need a global `Buffer` and Buffer input, which bundlers like Vite do not provide. Install the `buffer` package and follow the setup in Browser usage. `parseFxpFile` is Node.js only, so use `parseFxpContent` with a string instead.
 
 ### Does RWKit have runtime dependencies?
 
