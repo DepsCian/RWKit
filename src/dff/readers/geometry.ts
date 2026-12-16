@@ -1,11 +1,20 @@
-import type { RwTextureCoordinate } from "../../common/types";
+import type { RwColor, RwTextureCoordinate } from "../../common/types";
+import { RwParseError } from "../../core/errors";
 import type { RwFile, RwSectionHeader } from "../../core/rw-file";
 import { RwSections } from "../../core/rw-sections";
 import { unpackVersion } from "../../core/rw-version";
-import type { Rw2dEffect, RwBreakable, RwGeometry, RwGeometryList } from "../types";
+import type {
+  Rw2dEffect,
+  RwBinMesh,
+  RwBreakable,
+  RwGeometry,
+  RwGeometryList,
+  RwSkin,
+} from "../types";
 import { read2dEffects } from "./2d-effect";
 import { readMaterialList } from "./material";
-import { readBinMesh, readSkin } from "./mesh";
+import { readGeometryBinMesh, readSkin } from "./mesh";
+import { readBoundedHeader, readRecord } from "./record";
 
 export function readGeometryList(file: RwFile, header: RwSectionHeader): RwGeometryList {
   file.readSectionHeader();
@@ -14,18 +23,28 @@ export function readGeometryList(file: RwFile, header: RwSectionHeader): RwGeome
   const versionNumber = unpackVersion(header.versionNumber);
 
   for (let i = 0; i < geometricObjectCount; i++) {
+    const geometryHeader = file.readSectionHeader();
+    const geometryEnd = file.getPosition() + geometryHeader.sectionSize;
+    if (geometryEnd > file.getSize()) {
+      throw new RwParseError(
+        `Geometry declares ${geometryHeader.sectionSize} bytes past the end of the file`,
+      );
+    }
     file.readSectionHeader();
-    file.readSectionHeader();
-    geometries.push(readGeometry(file, versionNumber));
+    geometries.push(readGeometry(file, versionNumber, geometryEnd));
   }
 
   return { geometricObjectCount, geometries };
 }
 
-export function readGeometry(file: RwFile, versionNumber: number): RwGeometry {
+export function readGeometry(
+  file: RwFile,
+  versionNumber: number,
+  geometryEnd: number = file.getSize(),
+): RwGeometry {
   const flags = file.readUint16();
   const textureCoordinatesCount = file.readUint8();
-  file.readUint8();
+  const isNativeGeometry = (file.readUint8() & 1) !== 0;
   const triangleCount = file.readUint32();
   const vertexCount = file.readUint32();
   file.readUint32();
@@ -107,51 +126,55 @@ export function readGeometry(file: RwFile, versionNumber: number): RwGeometry {
   }
 
   const materialList = readMaterialList(file);
-  const extensionSize = file.readSectionHeader().sectionSize;
-  let binMesh;
-  let skin;
+  const extensionHeader = readBoundedHeader(file, geometryEnd, "Geometry extension");
+  const extensionEnd = file.getPosition() + extensionHeader.sectionSize;
+  if (extensionEnd > geometryEnd) {
+    throw new RwParseError(
+      `Geometry extension declares ${extensionHeader.sectionSize} bytes past the end of its geometry`,
+    );
+  }
+
+  let binMesh: RwBinMesh | undefined;
+  let skin: RwSkin | undefined;
   let effects2d: Rw2dEffect[] | undefined;
-  let extraVertColour;
+  let extraVertColour: RwColor[] | undefined;
   let breakable: RwBreakable | undefined;
-  let relativePosition = 0;
 
-  while (relativePosition < extensionSize) {
-    const extHeader = file.readSectionHeader();
-    relativePosition += extHeader.sectionSize + 12;
-    const sectionStart = file.getPosition();
+  while (file.getPosition() < extensionEnd) {
+    const extHeader = readBoundedHeader(file, extensionEnd, "Geometry extension");
 
-    switch (extHeader.sectionType) {
-      case RwSections.RwBinMesh:
-        binMesh = readBinMesh(file);
-        break;
-      case RwSections.RwSkin:
-        skin = readSkin(file, vertexCount);
-        break;
-      case RwSections.Rw2dEffect:
-        effects2d = read2dEffects(file, extHeader.sectionSize);
-        break;
-      case RwSections.RwExtraVertColour:
-        if (file.readUint32() !== 0) {
-          extraVertColour = [];
-          for (let i = 0; i < vertexCount; i++) {
-            extraVertColour.push({
-              r: file.readUint8(),
-              g: file.readUint8(),
-              b: file.readUint8(),
-              a: file.readUint8(),
-            });
+    readRecord(file, extHeader.sectionSize, extensionEnd, "Geometry plugin", (pluginFile) => {
+      switch (extHeader.sectionType) {
+        case RwSections.RwBinMesh:
+          binMesh = readGeometryBinMesh(pluginFile, isNativeGeometry);
+          break;
+        case RwSections.RwSkin:
+          skin = isNativeGeometry ? undefined : readSkin(pluginFile, vertexCount);
+          break;
+        case RwSections.Rw2dEffect:
+          effects2d = read2dEffects(pluginFile, extHeader.sectionSize);
+          break;
+        case RwSections.RwExtraVertColour:
+          if (pluginFile.readUint32() !== 0) {
+            extraVertColour = [];
+            for (let i = 0; i < vertexCount; i++) {
+              extraVertColour.push({
+                r: pluginFile.readUint8(),
+                g: pluginFile.readUint8(),
+                b: pluginFile.readUint8(),
+                a: pluginFile.readUint8(),
+              });
+            }
           }
-        }
-        break;
-      case RwSections.RwBreakable:
-        breakable = readBreakable(file);
-        break;
-      default:
-        file.skip(extHeader.sectionSize);
-        break;
-    }
-
-    file.setPosition(sectionStart + extHeader.sectionSize);
+          break;
+        case RwSections.RwBreakable:
+          breakable = readBreakable(pluginFile);
+          break;
+        default:
+          pluginFile.skip(extHeader.sectionSize);
+          break;
+      }
+    });
   }
 
   return {

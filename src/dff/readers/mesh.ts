@@ -1,29 +1,52 @@
 import type { RwFile } from "../../core/rw-file";
 import type { RwBinMesh, RwMesh, RwSkin } from "../types";
 
-export function readMesh(file: RwFile): RwMesh {
+export function readMesh(file: RwFile, hasIndices = true): RwMesh {
   const indexCount = file.readUint32();
   const materialIndex = file.readUint32();
   const indices: number[] = [];
 
-  for (let i = 0; i < indexCount; i++) {
+  for (let i = 0; hasIndices && i < indexCount; i++) {
     indices.push(file.readUint32());
   }
 
   return { indexCount, materialIndex, indices };
 }
 
-export function readBinMesh(file: RwFile): RwBinMesh {
+export function readBinMesh(file: RwFile, isNativeGeometry = false): RwBinMesh {
   file.skip(4);
   const meshCount = file.readUint32();
   file.skip(4);
 
   const meshes: RwMesh[] = [];
   for (let i = 0; i < meshCount; i++) {
-    meshes.push(readMesh(file));
+    meshes.push(readMesh(file, !isNativeGeometry));
   }
 
   return { meshCount, meshes };
+}
+
+const BIN_MESH_HEADER_SIZE = 12;
+const NATIVE_MESH_HEADER_SIZE = 8;
+
+/**
+ * Reads a Bin Mesh record stream for a geometry. Native geometries only decode the
+ * header-only layout (12 bytes plus 8 per mesh); any other native layout is opaque and
+ * returns undefined.
+ */
+export function readGeometryBinMesh(
+  record: RwFile,
+  isNativeGeometry: boolean,
+): RwBinMesh | undefined {
+  if (!isNativeGeometry) return readBinMesh(record);
+  if (record.getSize() < BIN_MESH_HEADER_SIZE) return undefined;
+
+  record.setPosition(4);
+  const meshCount = record.readUint32();
+  record.setPosition(0);
+
+  const headerOnlySize = BIN_MESH_HEADER_SIZE + NATIVE_MESH_HEADER_SIZE * meshCount;
+  return record.getSize() === headerOnlySize ? readBinMesh(record, true) : undefined;
 }
 
 export function readSkin(file: RwFile, vertexCount: number): RwSkin {
