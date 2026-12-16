@@ -3,6 +3,10 @@ title: "GTA TXD viewer in your browser"
 description: "Open a GTA TXD texture dictionary in your browser: list every texture, preview any mip level and download PNGs. Runs locally with RWKit."
 ---
 
+<script setup lang="ts">
+import TxdInspector from "./.vitepress/theme/TxdInspector.vue";
+</script>
+
 # GTA TXD viewer in your browser
 
 Drop a `.txd` file from GTA III, Vice City or San Andreas to list its textures with their metadata, preview any mip level on a checkerboard that reveals transparency, and save the result as a PNG. The viewer is the RWKit parser running as client-side JavaScript, and it is also a working reference for [using RWKit in the browser](/guide/browser).
@@ -22,7 +26,8 @@ Drop a `.txd` file from GTA III, Vice City or San Andreas to list its textures w
 
 ## Limitations
 
-- Files must have the `.txd` extension and be at most 64 MiB.
+- Files must have the `.txd` extension, be at most 64 MiB and start with a TXD dictionary section.
+- A mip level is previewed only when it is at most 16384 pixels per side and its decoded RGBA pixels fit in 128 MiB (about 5792 x 5792). Larger levels stay listed with their metadata, the preview shows a message and Download PNG is disabled, because decoding runs on the page's main thread.
 - `parseStructure()` rejects a structurally damaged dictionary as a whole, so a truncated file shows one error instead of a partial list.
 - A texture whose format RWKit cannot decode is still listed with its metadata, and the preview shows the decoder error. Other textures are not affected.
 - Mip levels are decoded one at a time and not cached. Very large textures are decoded again each time you switch level.

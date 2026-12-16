@@ -49,13 +49,13 @@ mipmaps stored: 1 RGBA bytes: 4096
 | --- | --- | --- |
 | `textureName`, `maskName` | `string` | Texture and mask names |
 | `width`, `height`, `depth` | `number` | Size in pixels and bits per pixel |
-| `platformId` | `number` | `0x8` (D3D8) or `0x9` (D3D9) |
+| `platformId` | `number` | Stored as read: `0x8` (D3D8) and `0x9` (D3D9) are the ones the decoder knows; other values are preserved |
 | `rasterFormat` | `number` | Raw raster format flags |
 | `d3dFormat` | `string` | For example `DXT1`, `DXT3`, `DXT5` |
 | `alpha`, `compressed`, `cubeTexture`, `autoMipMaps` | `boolean` | Flags from the texture header |
 | `mipmapCount`, `rasterType` | `number` | Declared mipmap count and raster type |
 | `filterMode`, `uAddressing`, `vAddressing` | `number` | Sampler settings |
-| `mipmaps` | `number[][]` | Decoded RGBA bytes of the first mipmap only |
+| `mipmaps` | `number[][]` | Decoded RGBA bytes of the first mipmap only; empty (`[]`) when the texture declares zero mipmaps |
 
 ## How do I decode a single mip level?
 
@@ -166,7 +166,9 @@ Truncated dictionaries, section headers that point past their parent section, na
 
 ## Which versions and limitations apply?
 
-- TXD parsing does not read or check the RenderWare version, unlike [DFF parsing](/formats/dff#which-renderware-versions-does-dffparser-accept).
+- TXD parsing does not read or check the RenderWare version, unlike [DFF parsing](/formats/dff#which-renderware-versions-does-dffparser-accept). It does not check the root section id either: only sizes are validated, so a 40-byte file whose three section headers carry unrelated ids and an empty struct parses as a dictionary with `textureCount` 0 (checked by running it). Validate that the input is a TXD yourself.
+- An unrecognized `platformId` is kept in the result and does not make parsing fail by itself. Decoding then treats the texture as an uncompressed raster, which throws `RwParseError` for a DXT texture (tested by changing the platform id of `infernus.txd`: `Truncated texture data: need 2048 bytes, got 512`).
+- A texture with zero mipmaps parses: `parse()` returns `mipmaps: []`, and `decodeTextureMipmap(texture, 0)` on its structure throws `RangeError` (`Invalid mipmap level: 0`), so there is no decoded level to read.
 - The legacy `parse()` and texture readers decode only the first mip and return `number[][]`. Use `parseStructure()` with `decodeTextureMipmap` for any other level or for `Uint8Array` output.
 - A dictionary of size zero is rejected because its required struct is missing.
 - The repository test assets contain no texture with more than one mip level, so multi-level behavior above is documented from the source and its README, not from a real file.

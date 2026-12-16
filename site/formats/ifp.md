@@ -95,7 +95,7 @@ Output:
 false Unsupported IFP version
 ```
 
-The ANP3 reader has no chunk lengths and no bounds checks beyond the stream reads, so a truncated ANP3 file fails with the stream's `RangeError` (for example `Invalid byte stream range`), not an `RwParseError`.
+The ANP3 reader reads the header size field and the per-animation keyframe size field but does not enforce either. It has no other bounds checks beyond the stream reads, so a truncated ANP3 file fails with the stream's `RangeError` (for example `Invalid byte stream range`), not an `RwParseError`. Bytes after the last declared animation are ignored: `ped.ifp` is 1,433,248 bytes, but parsing reads only the first 42,642, and truncating the file anywhere after that point still parses.
 
 ## Where can I see more?
 

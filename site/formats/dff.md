@@ -88,7 +88,7 @@ One material has no texture, so four materials yield three texture names.
 
 ## Which RenderWare versions does DffParser accept?
 
-The versions in the [version table](/guide/getting-started#which-games-and-renderware-versions-are-supported), 3.1.0.0 through 3.6.0.3. A clump whose version is not in that table makes `parse()` throw `RwParseStructureNotFoundError` with the message `Structure version not found.` (checked by changing the version field of a test file). `parse()` also throws that error when the file has no geometry list.
+The version IDs in the [version table](/guide/getting-started#which-games-and-renderware-versions-are-supported), 3.1.0.0 through 3.6.0.3. The table covers version recognition only; it does not mean every platform variant of those games is supported. A clump whose version ID is not in the table makes `parse()` throw `RwParseStructureNotFoundError` with the message `Structure version not found.`, even though the file does contain a version field, so the message is misleading (checked by changing the version field of a test file). A file whose clump has no geometry list throws the same error class with `Structure geometry list not found.`
 
 ## What are the limitations?
 

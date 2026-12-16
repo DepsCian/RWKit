@@ -5,7 +5,7 @@ description: "Parse GTA TXD, DFF, IFP and FXP files in a Vite browser app with R
 
 # Use RWKit in the browser
 
-RWKit is written for Node.js, but it runs in a browser bundle once you give it two things: an input object with the Node `Buffer` API, and a global `Buffer`. This page has the minimal recipe for Vite, the reason behind each requirement, the errors you see when one is missing, and what was and was not tested.
+RWKit is written for Node.js, but it runs in a browser bundle with two requirements: the input you pass to a parser must have the Node `Buffer` API, and DFF parsing and `dispose()` also need a global `Buffer`. This page has the minimal recipe for Vite, the reason behind each requirement, the errors you see when one is missing, and what was and was not tested.
 
 The [live demo](/demo) is a working reference implementation. Its source is in [`site/.vitepress/theme/demo`](https://github.com/DepsCian/RWKit/tree/master/site/.vitepress/theme/demo).
 
@@ -35,16 +35,16 @@ input.addEventListener("change", async () => {
 });
 ```
 
-No Vite configuration is needed. The same pattern works for `DffParser`, `IfpParser` and `TxdParser`. To keep the cost off pages that do not need it, load both modules with `await import("buffer")` and `await import("rwkit")` on first use, as the demo does.
+No Vite configuration is needed. The same pattern works for `DffParser`, `IfpParser` and `TxdParser`; registering the global is the one recipe that covers all of them. To keep the cost off pages that do not need it, load both modules with `await import("buffer")` and `await import("rwkit")` on first use, as the demo does.
 
-## Why are both a Buffer input and a global Buffer needed?
+## Why are a Buffer input and a global Buffer needed?
 
 Two separate facts, both verified in Chromium against a Vite production bundle:
 
-- **The input must have the Buffer API.** The byte reader calls `readUInt8`, `readUInt16LE`, `readUInt32LE`, `readInt8`, `readInt16LE`, `readInt32LE`, `readFloatLE`, `toString("ascii", start, end)` and `subarray` on the object you pass to the parser constructor. A plain `Uint8Array` or `ArrayBuffer` has none of these.
-- **A global `Buffer` must exist.** The library calls `Buffer.alloc` when a parser is disposed and `Buffer.from` inside the DFF reader. Importing `Buffer` from `buffer` in your module does not create the global; you have to assign it to `globalThis`.
+- **The input must have the Buffer API.** This applies to `DffParser`, `IfpParser` and `TxdParser`. The byte reader calls `readUInt8`, `readUInt16LE`, `readUInt32LE`, `readInt8`, `readInt16LE`, `readInt32LE`, `readFloatLE`, `toString("ascii", start, end)` and `subarray` on the object you pass to the constructor. A `Uint8Array` has `subarray` and a `toString` that ignores its arguments, but not the numeric reads or the ASCII slice, and an `ArrayBuffer` has none of them. Use `Buffer.from(arrayBuffer)` from the `buffer` package.
+- **A global `Buffer` is needed only for DFF parsing and `dispose()`.** The DFF record reader calls `Buffer.from`, and every parser's `dispose()` calls `Buffer.alloc`. TXD, IFP and FXP parsing never touch the global: with Buffer-API input and no global, they parsed correctly in the test. Importing `Buffer` from `buffer` in your module does not create the global; assign it to `globalThis` as in the recipe above.
 
-The declared constructor type is the Node `Buffer`, so TypeScript also rejects `Uint8Array` and `ArrayBuffer`.
+The declared constructor type is the Node `Buffer`, so TypeScript with `@types/node` also rejects `Uint8Array` and `ArrayBuffer`.
 
 ## Which errors appear when it is wrong?
 
@@ -55,9 +55,9 @@ All of these were reproduced. Several are misleading because the real cause is t
 | `new TxdParser(new Uint8Array(buffer))` | `this._stream.readUInt32LE is not a function` |
 | `new DffParser(new Uint8Array(buffer))` | `Structure version not found.` |
 | `new IfpParser(new Uint8Array(buffer))` | `Unsupported IFP version` |
-| Buffer-like input, but no global `Buffer`, DFF parsing | `ReferenceError: Buffer is not defined` |
+| Buffer-API input, but no global `Buffer`, DFF parsing | `ReferenceError: Buffer is not defined` |
 | Same, calling `dispose()` on any parser | `ReferenceError: Buffer is not defined` |
-| `Buffer` imported but not assigned to `globalThis` | the same `ReferenceError` for DFF and `dispose()`; TXD, IFP and FXP parse fine |
+| `Buffer` imported from `buffer` but not assigned to `globalThis` | the same `ReferenceError` for DFF and `dispose()`; TXD, IFP and FXP parse fine |
 
 If you see `Unsupported IFP version` or `Structure version not found.` on a file that works in Node.js, check the input type first.
 
@@ -66,7 +66,7 @@ If you see `Unsupported IFP version` or `Structure version not found.` on a file
 `lib/core/byte-stream.d.ts` refers to the global `Buffer` type. In a browser project without `@types/node`, `tsc` reports `TS2591: Cannot find name 'Buffer'` inside the library declaration file. Either:
 
 - install `@types/node` as a dev dependency, or
-- set `"skipLibCheck": true`. In this mode the unresolved `Buffer` type is treated as unknown, so the constructor accepts any argument and you lose the input check.
+- set `"skipLibCheck": true`. The unresolved `Buffer` type then resolves to `any`, so the constructor accepts any argument and you lose the input check.
 
 With `@types/node` installed, `new TxdParser(new Uint8Array(1))` is a compile error (`Uint8Array` is not assignable to `Buffer`), and the snippet above compiles because `buffer` resolves to the Node `Buffer` type. This was checked with TypeScript 5.9.3 and `moduleResolution: "bundler"`. Without `@types/node` and with `skipLibCheck` on, the snippet also compiles.
 

@@ -139,14 +139,14 @@ Each parser returns a plain object tree of typed data, not a wrapper around the 
 | IFP | `new IfpParser(buffer).parse()` | `RwIfp` | `version`, `name`, `animations[]` |
 | FXP | `parseFxpContent(text)` | `FxProject` | `systems` (a `Map` keyed by system name) |
 
-Malformed input throws an error. Most parse failures are `RwParseError`, which you can check with `instanceof`; each format page lists the exceptions.
+Malformed input usually throws. Most parse failures are `RwParseError`, which you can check with `instanceof`; each format page lists the exceptions. The parsers do not detect the file type for you: `TxdParser` does not check the root section id (a 40-byte file with unrelated ids parses as an empty dictionary), and `parseFxpContent` returns an empty project for text that is not FXP. Validate the input yourself before parsing.
 
 ## Which games and RenderWare versions are supported?
 
-The table lists the RenderWare versions the library recognizes.
+Only `DffParser` checks the RenderWare version. The table lists the version IDs it recognizes: the value of `RwDff.versionNumber`, decoded from the section header, not the separate build number in the header's low 16 bits. The Game column repeats the label in the version string the parser returns; it is not a statement of platform support. TXD, IFP and FXP parsing do not use the table.
 
-| Version | Build | Game |
-|---------|-------|------|
+| Version | Version ID | Game |
+|---------|------------|------|
 | 3.1.0.0 | 200704 | GTA III (PS2) |
 | 3.2.0.0 | 204800 | GTA III (PC) |
 | 3.3.0.2 | 208898 | GTA III (PC), Vice City (PS2) |

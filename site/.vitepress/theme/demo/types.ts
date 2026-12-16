@@ -1,6 +1,7 @@
 import type { RwTextureNativeStructure, RwTxdStructure } from "rwkit";
 
 export interface TxdRuntime {
+  textureDictionaryId: number;
   parse(bytes: ArrayBuffer): RwTxdStructure;
   decode(texture: RwTextureNativeStructure, level: number): Uint8Array;
   isParseError(error: unknown): boolean;

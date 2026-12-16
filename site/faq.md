@@ -7,7 +7,7 @@ description: "Answers about RWKit: supported GTA games and formats, Node.js and 
 
 ## Which GTA games does RWKit support?
 
-RWKit targets GTA III, Vice City and San Andreas. The [version table](/guide/getting-started#which-games-and-renderware-versions-are-supported) lists the RenderWare versions and builds it recognizes, from 3.1.0.0 (GTA III on PS2) to 3.6.0.3 (San Andreas). FXP particle effect files are San Andreas only.
+RWKit targets GTA III, Vice City and San Andreas. The [version table](/guide/getting-started#which-games-and-renderware-versions-are-supported) lists the RenderWare versions it recognizes, from 3.1.0.0 (GTA III on PS2) to 3.6.0.3 (San Andreas). FXP particle effect files are San Andreas only.
 
 ## Which file formats can RWKit read?
 
@@ -19,7 +19,7 @@ Yes. The documentation snippets were run with Bun, and the compiled package buil
 
 ## Can I use RWKit in the browser?
 
-The dedicated [browser guide](/guide/browser) covers setup. One thing applies everywhere: `parseFxpFile` reads from the filesystem and is Node.js only, so use `parseFxpContent` with a string when you already have the text.
+Yes, with a Buffer. The parsers need Buffer-style input, and DFF parsing and `dispose()` also need a global `Buffer`; the dedicated [browser guide](/guide/browser) covers the verified setup. One thing applies everywhere: `parseFxpFile` reads from the filesystem and is Node.js only, so use `parseFxpContent` with a string when you already have the text.
 
 ## Does RWKit include TypeScript types?
 

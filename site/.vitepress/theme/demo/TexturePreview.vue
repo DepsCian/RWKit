@@ -2,7 +2,9 @@
 import { computed, ref, watch } from "vue";
 import { describeError } from "./errors";
 import { formatBytes } from "./format";
+import { toImageData } from "./image-data";
 import type { TextureEntry, TxdRuntime } from "./types";
+import { validatePreviewSize } from "./validate";
 
 const FIT_TARGET_PX = 320;
 const ZOOM_OPTIONS = [1, 2, 4, 8, 16];
@@ -42,6 +44,13 @@ function draw(): void {
     if (!mip) decodeError.value = "This texture has no mip levels, so there is nothing to decode.";
     return;
   }
+  const tooLarge = validatePreviewSize(mip.width, mip.height);
+  if (tooLarge) {
+    target.width = 0;
+    target.height = 0;
+    decodeError.value = `Preview skipped for "${displayName.value}" at level ${level.value}. ${tooLarge}`;
+    return;
+  }
   try {
     const rgba = props.runtime.decode(props.entry.texture, level.value);
     if (rgba.length !== mip.width * mip.height * 4) {
@@ -51,7 +60,7 @@ function draw(): void {
     if (!context) throw new Error("Canvas 2D is not available in this browser.");
     target.width = mip.width;
     target.height = mip.height;
-    context.putImageData(new ImageData(new Uint8ClampedArray(rgba), mip.width, mip.height), 0, 0);
+    context.putImageData(toImageData(rgba, mip.width, mip.height), 0, 0);
   } catch (error) {
     decodeError.value = `Cannot preview "${displayName.value}" at level ${level.value}. ${describeError(error, props.runtime)}`;
   }

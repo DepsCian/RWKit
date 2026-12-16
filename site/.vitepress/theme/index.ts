@@ -1,12 +1,8 @@
-import DefaultTheme from "vitepress/theme";
 import type { Theme } from "vitepress";
-import TxdInspector from "./TxdInspector.vue";
+import DefaultTheme from "vitepress/theme";
 
 const theme: Theme = {
   extends: DefaultTheme,
-  enhanceApp({ app }) {
-    app.component("TxdInspector", TxdInspector);
-  },
 };
 
 export default theme;

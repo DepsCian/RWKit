@@ -5,7 +5,7 @@
   "description": "Documentation site for RWKit, built with VitePress and TypeDoc.",
   "scripts": {
     "dev": "vitepress dev .",
-    "build": "vitepress build . && typedoc --options typedoc.json",
+    "build": "vitepress build . && typedoc --options typedoc.json && bun scripts/append-api-sitemap.ts",
     "preview": "vitepress preview . --port 4173",
     "typecheck:examples": "tsc --noEmit -p snippets/tsconfig.json"
   },

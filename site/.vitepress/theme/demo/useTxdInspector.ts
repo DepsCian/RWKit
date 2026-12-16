@@ -3,7 +3,7 @@ import { describeError } from "./errors";
 import { toEntries } from "./format";
 import { loadTxdRuntime } from "./rwkit-runtime";
 import type { InspectorStatus, TextureEntry, TxdRuntime } from "./types";
-import { validateTxdFile } from "./validate";
+import { validateTxdFile, validateTxdHeader } from "./validate";
 
 export function useTxdInspector() {
   const status = ref<InspectorStatus>("idle");
@@ -32,20 +32,21 @@ export function useTxdInspector() {
   async function loadFiles(files: readonly File[]): Promise<void> {
     const file = files[0];
     if (!file) return;
-    if (files.length > 1) return fail("Drop or choose one .txd file at a time.", true);
-    const invalid = validateTxdFile(file);
+    const current = ++generation;
+    const invalid = files.length > 1 ? "Drop or choose one .txd file at a time." : validateTxdFile(file);
     if (invalid) return fail(invalid, true);
 
-    const current = ++generation;
     errorMessage.value = "";
     status.value = "loading";
     try {
       const loaded = await loadTxdRuntime();
+      if (current !== generation) return;
       runtime.value = loaded;
       const bytes = await file.arrayBuffer();
       if (current !== generation) return;
+      const wrongHeader = validateTxdHeader(bytes, loaded.textureDictionaryId);
+      if (wrongHeader) return fail(`Could not open "${file.name}". ${wrongHeader}`, false);
       const structure = loaded.parse(bytes);
-      if (current !== generation) return;
       entries.value = toEntries(structure.textureDictionary.textureNatives);
       selectedId.value = entries.value[0]?.id ?? null;
       fileName.value = file.name;

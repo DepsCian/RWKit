@@ -5,15 +5,28 @@ Static site for https://depscian.github.io/RWKit/ (base `/RWKit/`), built with V
 ## Layout
 
 - `*.md`, `guide/`, `formats/`, `examples/`, `migration/`: pages. Each needs `title` and `description` frontmatter (they feed SEO tags).
-- `.vitepress/config.ts`: site config. `seo.ts`: canonical, Open Graph, Twitter and home JSON-LD. `sidebar.ts`: sidebar.
-- `.vitepress/theme/`: default theme plus the global `TxdInspector` component (registered in `index.ts`).
+- `.vitepress/config.ts`: site config (`srcExclude` hides this README). `seo.ts`: per-route SEO. `sidebar.ts`: sidebar.
+- `.vitepress/theme/`: default theme plus the `TxdInspector` demo (`demo/README.md`). It is not registered globally: `demo.md` imports it with `<script setup>`, so only `/demo` loads its code.
+- `scripts/append-api-sitemap.ts`: adds the TypeDoc HTML pages to `sitemap.xml` (see Build).
 - `public/`: `favicon.svg`, `og.svg`, `og.png`, `llms.txt`. No `robots.txt` (not honored under `/RWKit/`).
-- `typedoc.json`: API reference, written to `.vitepress/dist/api` after the VitePress build.
+- `typedoc.json`: API reference, written to `.vitepress/dist/api` after the VitePress build. TypeDoc hardcodes `Documentation for <name>` as the meta description of every API page; it has no option to change it.
 
 ## Commands
 
-- `bun install` then `bun run dev` (live site), `bun run build` (site + API), `bun run preview` (serves `/RWKit/` on 4173).
+- `bun install` then `bun run dev` (live site), `bun run build` (VitePress, TypeDoc, then the sitemap script), `bun run preview` (serves `/RWKit/` on 4173).
 - `bun run typecheck:examples` typechecks `snippets/` with `snippets/tsconfig.json`, which maps `rwkit` to `../../src/index.ts`.
+
+## SEO
+
+`transformPageData` (`attachSeoHead` in `seo.ts`) appends canonical, `og:*`, `twitter:*` (and the SoftwareSourceCode JSON-LD on the home page only) to `frontmatter.head`. VitePress renders them once into the static HTML and swaps them on client-side navigation, so they never go stale. `transformHead` only adds `noindex` to the built-in 404 page, which has no canonical.
+
+## Build
+
+`bun run build` runs VitePress, then TypeDoc, then `scripts/append-api-sitemap.ts`, which appends every `dist/api/**/*.html` URL to `dist/sitemap.xml` (sorted, no `lastmod`, idempotent).
+
+## Demo limits
+
+Files up to 64 MiB, first section must be the TXD dictionary. A mip level is previewed only if both sides are at most 16384 pixels and `width * height * 4` is at most 128 MiB; larger levels show an inline message and keep metadata listed.
 
 ## Source alias
 
@@ -23,7 +36,7 @@ The API reference is not a VitePress page. Link it with raw HTML, `<a href="/RWK
 
 ## Deployment
 
-`.github/workflows/docs.yml` (`Docs`): `docs-build` runs on PRs and master pushes touching `site/`, `examples/`, `src/` or the workflow; `docs-deploy` publishes on master push and manual dispatch only.
+`.github/workflows/docs.yml` (`Docs`): `docs-build` runs on PRs and master pushes touching `site/`, `src/`, root `tsconfig.json`, `package.json`, `bun.lock` or the workflow, and cancels superseded runs of the same ref; `docs-deploy` publishes on master push and manual dispatch only.
 One-time setup: repository Settings -> Pages -> Source: GitHub Actions.
 TypeScript is held at 5.x because TypeDoc does not yet support 7.
 
@@ -35,7 +48,7 @@ TypeScript is held at 5.x because TypeDoc does not yet support 7.
 | `guide/*`, `faq.md`, `migration/*` | guide author |
 | `formats/*` | format reference author |
 | `examples/*` and `snippets/` (runnable code the pages embed) | examples author |
-| `demo.md`, `.vitepress/theme/TxdInspector.vue` | demo author |
+| `demo.md`, `.vitepress/theme/TxdInspector.vue`, `.vitepress/theme/demo/` | demo author |
 
 ## OG image
 

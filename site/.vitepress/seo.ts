@@ -1,6 +1,7 @@
 import type { HeadConfig, PageData, TransformContext } from "vitepress";
 
 export const SITE_ORIGIN = "https://depscian.github.io";
+export const SITE_TITLE = "RWKit";
 export const SITE_BASE = "/RWKit/";
 export const SITE_URL = `${SITE_ORIGIN}${SITE_BASE}`;
 export const REPO_URL = "https://github.com/DepsCian/RWKit";
@@ -19,11 +20,6 @@ export function canonicalUrl(relativePath: string): string {
   return `${SITE_URL}${withoutExtension}`;
 }
 
-/** Stores the canonical URL in page data so head transforms and themes share one source. */
-export function attachCanonical(pageData: PageData): void {
-  pageData.frontmatter.canonicalUrl = canonicalUrl(pageData.relativePath);
-}
-
 const softwareSourceCode = {
   "@context": "https://schema.org",
   "@type": "SoftwareSourceCode",
@@ -36,11 +32,17 @@ const softwareSourceCode = {
   author: { "@type": "Person", name: "DepsCian", url: "https://github.com/DepsCian" },
 };
 
+function resolveTitle(pageData: PageData): string {
+  const title = pageData.title || SITE_TITLE;
+  if (pageData.titleTemplate === false || title === SITE_TITLE) return title;
+  return `${title} | ${SITE_TITLE}`;
+}
+
 function metaFor(title: string, description: string, url: string): HeadConfig[] {
   return [
     ["link", { rel: "canonical", href: url }],
     ["meta", { property: "og:type", content: "website" }],
-    ["meta", { property: "og:site_name", content: "RWKit" }],
+    ["meta", { property: "og:site_name", content: SITE_TITLE }],
     ["meta", { property: "og:title", content: title }],
     ["meta", { property: "og:description", content: description }],
     ["meta", { property: "og:url", content: url }],
@@ -54,12 +56,22 @@ function metaFor(title: string, description: string, url: string): HeadConfig[] 
   ];
 }
 
-/** Builds per-page head tags (canonical, Open Graph, Twitter, home JSON-LD). */
-export function pageHead({ pageData, title, description }: TransformContext): HeadConfig[] {
+/**
+ * Appends route-specific tags (canonical, Open Graph, Twitter, home JSON-LD) to the page's
+ * frontmatter head. VitePress renders them into the static HTML once and swaps them on
+ * client-side navigation, so they never go stale.
+ */
+export function attachSeoHead(pageData: PageData): void {
   const url = canonicalUrl(pageData.relativePath);
-  const head = metaFor(title, pageData.description || description, url);
+  const tags = metaFor(resolveTitle(pageData), pageData.description || SITE_DESCRIPTION, url);
   if (pageData.relativePath === "index.md") {
-    head.push(["script", { type: "application/ld+json" }, JSON.stringify(softwareSourceCode)]);
+    tags.push(["script", { type: "application/ld+json" }, JSON.stringify(softwareSourceCode)]);
   }
-  return head;
+  const existing = (pageData.frontmatter.head ?? []) as HeadConfig[];
+  pageData.frontmatter.head = [...existing, ...tags];
+}
+
+/** Keeps the built-in 404 page out of search indexes. It is the only static-only head tag. */
+export function staticHead({ pageData }: TransformContext): HeadConfig[] {
+  return pageData.relativePath === "404.md" ? [["meta", { name: "robots", content: "noindex" }]] : [];
 }

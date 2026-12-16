@@ -1,24 +1,25 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitepress";
-import { REPO_URL, SITE_BASE, SITE_DESCRIPTION, SITE_URL, attachCanonical, pageHead } from "./seo";
+import { REPO_URL, SITE_BASE, SITE_DESCRIPTION, SITE_URL, SITE_TITLE, attachSeoHead, staticHead } from "./seo";
 import { sidebar } from "./sidebar";
 
 const rwkitSource = fileURLToPath(new URL("../../src/index.ts", import.meta.url));
 
 export default defineConfig({
-  title: "RWKit",
+  title: SITE_TITLE,
   description: SITE_DESCRIPTION,
   base: SITE_BASE,
   lang: "en-US",
   cleanUrls: true,
   lastUpdated: true,
+  srcExclude: ["README.md"],
   sitemap: { hostname: SITE_URL },
   head: [
     ["link", { rel: "icon", type: "image/svg+xml", href: `${SITE_BASE}favicon.svg` }],
     ["meta", { name: "theme-color", content: "#0b1220" }],
   ],
-  transformPageData: attachCanonical,
-  transformHead: pageHead,
+  transformPageData: attachSeoHead,
+  transformHead: staticHead,
   vite: {
     resolve: { alias: { rwkit: rwkitSource } },
     server: { fs: { allow: ["..", "../.."] } },

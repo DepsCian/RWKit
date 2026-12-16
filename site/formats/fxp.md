@@ -11,7 +11,7 @@ An FXP file is a text file that defines particle effect systems for GTA San Andr
 
 - Every system by name, with `filename`, `length`, loop timing, `playMode`, `cullDist` and an optional bounding sphere.
 - Every emitter of a system: name, transform matrix, up to four texture names, alpha and blend settings, LOD range.
-- Every recognized effect info entry of an emitter as a typed object whose values are interpolated keyframe curves.
+- Every recognized effect info entry of an emitter as a typed object. Most carry interpolated keyframe curves; the `underwater` and `selflit` entries are markers with no curves.
 
 ## How do I parse an FXP file?
 

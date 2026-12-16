@@ -141,7 +141,7 @@ for (const [name, system] of project.systems) {
 
 ## Browser usage
 
-The parsers expect a Node.js style `Buffer`. The input must be a Buffer, and a global `Buffer` must exist because the library calls `Buffer.alloc` and `Buffer.from` internally. Bundlers such as Vite do not provide it, so install the `buffer` package and register it once:
+The binary parsers expect Node.js `Buffer` input. A global `Buffer` is also needed for DFF parsing and `dispose()`, because the library calls `Buffer.from` and `Buffer.alloc` internally. TXD and IFP parsing work without the global. Bundlers such as Vite provide neither, so install the `buffer` package and register it once:
 
 ```typescript
 import { Buffer } from 'buffer';
@@ -156,14 +156,16 @@ const parser = new DffParser(Buffer.from(arrayBuffer));
 const dff = parser.parse();
 ```
 
-A plain `Uint8Array` or `ArrayBuffer` is not accepted and fails with misleading parse errors. This setup was verified with a Vite production build running in Chromium; other bundlers have not been tested. `parseFxpFile` reads from the filesystem and is Node.js only; use `parseFxpContent` with a string in browsers.
+A plain `Uint8Array` or `ArrayBuffer` lacks the Buffer methods the parsers call and fails with misleading parse errors. This setup was verified with a Vite production build running in Chromium; other bundlers have not been tested. `parseFxpFile` reads from the filesystem and is Node.js only; use `parseFxpContent` with a string in browsers.
 
 The [live TXD viewer](https://depscian.github.io/RWKit/demo) is a working reference implementation, and the [browser guide](https://depscian.github.io/RWKit/guide/browser) explains the setup.
 
 ## Supported RenderWare Versions
 
-| Version | Build | Game |
-|---------|-------|------|
+`DffParser` recognizes these RenderWare version IDs (the value of `RwDff.versionNumber`); other versions make it throw. The game labels are the descriptions in the version strings it returns, not a platform support guarantee.
+
+| Version | Version ID | Game |
+|---------|------------|------|
 | 3.1.0.0 | 200704 | GTA III (PS2) |
 | 3.2.0.0 | 204800 | GTA III (PC) |
 | 3.3.0.2 | 208898 | GTA III (PC), Vice City (PS2) |
@@ -270,11 +272,11 @@ Supported effect info types: emrate, emsize, emspeed, emdir, emangle, emlife, em
 
 ### Which games and RenderWare versions are supported?
 
-RWKit targets GTA III, Vice City, and San Andreas. See the Supported Formats table for file types and the Supported RenderWare Versions table for exact versions and builds.
+RWKit targets GTA III, Vice City, and San Andreas. See the Supported Formats table for file types and the Supported RenderWare Versions table for the version IDs `DffParser` recognizes.
 
 ### Can I use RWKit in the browser?
 
-Yes, but the parsers need a global `Buffer` and Buffer input, which bundlers like Vite do not provide. Install the `buffer` package and follow the setup in Browser usage. `parseFxpFile` is Node.js only, so use `parseFxpContent` with a string instead.
+Yes, with Buffer-API input and, for DFF parsing and `dispose()`, a global `Buffer`; bundlers like Vite provide neither. Install the `buffer` package and follow the setup in Browser usage. `parseFxpFile` is Node.js only, so use `parseFxpContent` with a string instead.
 
 ### Does RWKit have runtime dependencies?
 
@@ -336,7 +338,7 @@ bun run lint
 bun run format
 ```
 
-The documentation site lives in `site/` as a separate VitePress package; see [site/README.md](site/README.md).
+The documentation site lives in `site/` as a separate VitePress package; see the [site folder](https://github.com/DepsCian/RWKit/tree/master/site).
 
 ## Project resources
 
