@@ -17,6 +17,7 @@ export default defineConfig({
   head: [
     ["link", { rel: "icon", type: "image/svg+xml", href: `${SITE_BASE}favicon.svg` }],
     ["meta", { name: "theme-color", content: "#0b1220" }],
+    ["meta", { name: "google-site-verification", content: "2Q8SNl4x_Eb959PKsZbBH9FPTdGpJRJkHF0yY-6uj8U" }],
   ],
   transformPageData: attachSeoHead,
   transformHead: staticHead,
