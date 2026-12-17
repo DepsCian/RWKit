@@ -22,6 +22,10 @@
     "type": "git",
     "url": "git+https://github.com/DepsCian/RWKit.git"
   },
+  "funding": [
+    "https://ko-fi.com/depscian",
+    "https://www.paypal.com/donate?business=ciandeps@gmail.com"
+  ],
   "keywords": [
     "renderware",
     "renderware-parser",
