@@ -1,0 +1,34 @@
+# RWKit
+
+> RWKit is an npm package (rwkit) of TypeScript parsers for RenderWare files. It reads DFF models, TXD textures and IFP animations from GTA III, Vice City and San Andreas, plus San Andreas FXP particle effects.
+
+## Guide
+
+- [Getting started](https://depscian.github.io/RWKit/guide/getting-started): install the package and parse your first file
+- [Browser usage](https://depscian.github.io/RWKit/guide/browser): load files from fetch, File and ArrayBuffer inputs
+
+## Formats
+
+- [DFF models](https://depscian.github.io/RWKit/formats/dff): parse RenderWare model files
+- [TXD textures](https://depscian.github.io/RWKit/formats/txd): parse texture dictionaries and decode mipmaps to RGBA
+- [IFP animations](https://depscian.github.io/RWKit/formats/ifp): parse animation files
+- [FXP particle effects](https://depscian.github.io/RWKit/formats/fxp): parse San Andreas particle effect files
+
+## Examples
+
+- [TXD to PNG](https://depscian.github.io/RWKit/examples/txd-to-png): decode a texture mipmap and save it as a PNG
+- [DFF to JSON](https://depscian.github.io/RWKit/examples/dff-to-json): export parsed model geometry as JSON
+- [Three.js DFF loader](https://depscian.github.io/RWKit/examples/threejs-dff-loader): build a Three.js mesh from a parsed DFF
+- [IFP animation data](https://depscian.github.io/RWKit/examples/ifp-animation-data): read animation clips and keyframes
+
+## Reference
+
+- [Live demo](https://depscian.github.io/RWKit/demo): inspect a TXD file in the browser
+- [API reference](https://depscian.github.io/RWKit/api/): generated TypeDoc documentation
+- [FAQ](https://depscian.github.io/RWKit/faq): common questions about formats and games
+- [Migrating from rw-parser-ng](https://depscian.github.io/RWKit/migration/rw-parser-ng): moving to RWKit from the legacy package
+
+## Links
+
+- [GitHub repository](https://github.com/DepsCian/RWKit): source code and issues
+- [npm package](https://www.npmjs.com/package/rwkit): releases and install instructions
