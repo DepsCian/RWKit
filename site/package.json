@@ -10,9 +10,9 @@
     "typecheck:examples": "tsc --noEmit -p snippets/tsconfig.json"
   },
   "devDependencies": {
-    "@types/three": "^0.187.0",
+    "@types/three": "^0.188.0",
     "buffer": "^6.0.3",
-    "three": "^0.187.0",
+    "three": "^0.188.0",
     "typedoc": "^0.28.20",
     "typescript": "^5.9",
     "vitepress": "^1.6.4"
